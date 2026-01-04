@@ -1,0 +1,78 @@
+{
+  "name": "cliproxy-manager",
+  "displayName": "CLI Proxy Manager",
+  "description": "Manage CLI Proxy API with embedded WebUI and real-time quota display",
+  "version": "0.1.0",
+  "publisher": "cliproxy",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "cliproxy.openManagement",
+        "title": "CLI Proxy: Open Management Panel",
+        "icon": "$(globe)"
+      },
+      {
+        "command": "cliproxy.refreshQuota",
+        "title": "CLI Proxy: Refresh Quota",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "cliproxy.openSettings",
+        "title": "CLI Proxy: Open Settings"
+      }
+    ],
+    "configuration": {
+      "title": "CLI Proxy Manager",
+      "properties": {
+        "cliproxy.serverUrl": {
+          "type": "string",
+          "default": "http://localhost:8317",
+          "description": "CLI Proxy server URL"
+        },
+        "cliproxy.managementKey": {
+          "type": "string",
+          "default": "",
+          "description": "Management API key"
+        },
+        "cliproxy.refreshInterval": {
+          "type": "number",
+          "default": 60,
+          "description": "Quota refresh interval in seconds"
+        },
+        "cliproxy.showStatusBar": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show quota in status bar"
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "pretest": "npm run compile",
+    "lint": "eslint src --ext ts"
+  },
+  "devDependencies": {
+    "@types/node": "^18.0.0",
+    "@types/vscode": "^1.80.0",
+    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/parser": "^6.0.0",
+    "eslint": "^8.0.0",
+    "typescript": "^5.0.0"
+  },
+  "dependencies": {
+    "axios": "^1.6.0"
+  }
+}
