@@ -323,6 +323,4 @@ vsce package
 
 ## 相关链接
 
-- [CLI Proxy 主项目](../README.md)
-- [配额查询脚本](../get_quota.py)
 - [VSCode Extension API](https://code.visualstudio.com/api)
