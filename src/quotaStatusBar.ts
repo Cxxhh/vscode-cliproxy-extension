@@ -1,261 +1,234 @@
 import * as vscode from 'vscode';
 import axios from 'axios';
-
-interface QuotaData {
-    antigravity: { name: string; percentage: number }[];
-    codex: { name: string; percentage: number }[];
-    gemini: { name: string; percentage: number }[];
-}
+import { QuotaManager } from './quotaManager';
+import { ModelFilter } from './modelFilter';
+import { ProxyType } from './types';
 
 export class QuotaStatusBar {
     private statusBarItem: vscode.StatusBarItem;
     private context: vscode.ExtensionContext;
     private refreshTimer: NodeJS.Timeout | undefined;
+    private currentProxyType: ProxyType = 'ant';
 
-    constructor(context: vscode.ExtensionContext) {
+    constructor(
+        context: vscode.ExtensionContext,
+        private quotaManager: QuotaManager,
+        private modelFilter: ModelFilter
+    ) {
         this.context = context;
+
+        // Load saved proxy type
+        this.currentProxyType = context.globalState.get<ProxyType>('proxyType', 'ant');
+
         this.statusBarItem = vscode.window.createStatusBarItem(
             vscode.StatusBarAlignment.Right,
             100
         );
-        this.statusBarItem.command = 'cliproxy.openManagement';
+        this.statusBarItem.command = 'cliproxy.statusbar.selectModels';
         context.subscriptions.push(this.statusBarItem);
 
         const config = vscode.workspace.getConfiguration('cliproxy');
         if (config.get<boolean>('showStatusBar', true)) {
             this.statusBarItem.show();
         }
+
+        this.subscribeToEvents();
     }
 
     public async refresh() {
         try {
-            const config = vscode.workspace.getConfiguration('cliproxy');
-            const serverUrl = config.get<string>('serverUrl', 'http://localhost:8317');
-            const managementKey = config.get<string>('managementKey', '');
+            console.log('[QuotaStatusBar] Starting refresh...');
+            await this.quotaManager.refreshQuotas();
+            this.updateStatusBar();
+            console.log('[QuotaStatusBar] Refresh completed successfully');
+        } catch (error) {
+            console.error('[QuotaStatusBar] Refresh failed:', error);
 
-            if (!managementKey) {
-                this.statusBarItem.text = '$(warning) CLI Proxy: No API Key';
-                this.statusBarItem.tooltip = 'Click to configure management key';
-                return;
+            let errorMessage = 'Unknown error';
+            let errorDetails = '';
+
+            if (axios.isAxiosError(error)) {
+                if (error.code === 'ECONNREFUSED') {
+                    errorMessage = 'Connection refused';
+                    errorDetails = 'Cannot connect to CLI Proxy server. Please check if the server is running.';
+                } else if (error.response?.status === 401) {
+                    errorMessage = 'Authentication failed';
+                    errorDetails = 'Invalid management key. Please check your configuration.';
+                } else if (error.response?.status === 404) {
+                    errorMessage = 'Endpoint not found';
+                    errorDetails = 'The server endpoint was not found. Please check your server URL.';
+                } else if (error.code === 'ETIMEDOUT') {
+                    errorMessage = 'Request timeout';
+                    errorDetails = 'The server did not respond in time. Please try again.';
+                } else {
+                    errorMessage = `HTTP ${error.response?.status || 'Error'}`;
+                    errorDetails = error.message;
+                }
+            } else if (error instanceof Error) {
+                errorMessage = error.message;
+                errorDetails = error.stack || '';
             }
 
-            const quotaData = await this.fetchQuotaData(serverUrl, managementKey);
-            this.updateStatusBar(quotaData);
-        } catch (error) {
-            this.statusBarItem.text = '$(error) CLI Proxy: Error';
-            this.statusBarItem.tooltip = `Failed to fetch quota: ${error}`;
-        }
-    }
+            this.statusBarItem.text = `$(error) CLI Proxy: ${errorMessage}`;
+            this.statusBarItem.tooltip = `Failed to fetch quota\n\nError: ${errorMessage}\n${errorDetails}\n\nClick to select models`;
 
-    private async fetchQuotaData(serverUrl: string, managementKey: string): Promise<QuotaData> {
-        const result: QuotaData = {
-            antigravity: [],
-            codex: [],
-            gemini: []
-        };
-
-        try {
-            // Fetch auth files list
-            const listResponse = await axios.get(`${serverUrl}/v0/management/authfiles`, {
-                headers: { 'X-Management-Key': managementKey },
-                timeout: 8000
+            vscode.window.showErrorMessage(`CLI Proxy: ${errorMessage}`, 'Open Settings', 'View Logs').then(selection => {
+                if (selection === 'Open Settings') {
+                    vscode.commands.executeCommand('cliproxy.openSettings');
+                } else if (selection === 'View Logs') {
+                    vscode.commands.executeCommand('workbench.action.toggleDevTools');
+                }
             });
-
-            const files = listResponse.data?.files || [];
-
-            // Group files by type
-            const antigravityFiles = files.filter((f: any) => f.type === 'ANTIGRAVITY_CONFIG');
-            const codexFiles = files.filter((f: any) => f.type === 'CODEX_CONFIG');
-            const geminiFiles = files.filter((f: any) => f.type === 'GEMINI_CLI_CONFIG');
-
-            // Fetch Antigravity quotas
-            for (const file of antigravityFiles.slice(0, 3)) {
-                const quota = await this.fetchAntigravityQuota(serverUrl, managementKey, file.name);
-                if (quota) {
-                    result.antigravity.push(quota);
-                }
-            }
-
-            // Fetch Codex quotas
-            for (const file of codexFiles.slice(0, 3)) {
-                const quota = await this.fetchCodexQuota(serverUrl, managementKey, file.name);
-                if (quota) {
-                    result.codex.push(quota);
-                }
-            }
-
-            // Fetch Gemini quotas
-            for (const file of geminiFiles.slice(0, 3)) {
-                const quota = await this.fetchGeminiQuota(serverUrl, managementKey, file.name);
-                if (quota) {
-                    result.gemini.push(quota);
-                }
-            }
-        } catch (error) {
-            console.error('Error fetching quota data:', error);
         }
-
-        return result;
     }
 
-    private async fetchAntigravityQuota(
-        serverUrl: string,
-        managementKey: string,
-        fileName: string
-    ): Promise<{ name: string; percentage: number } | null> {
-        try {
-            const response = await axios.post(
-                `${serverUrl}/v0/management/api-call`,
-                {
-                    url: 'https://daily-cloudcode-pa.googleapis.com/v1internal:fetchAvailableModels',
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ model_id: 'gemini-1.5-pro-002' }),
-                    fileName: fileName
-                },
-                {
-                    headers: { 'X-Management-Key': managementKey },
-                    timeout: 8000
-                }
-            );
+    public cycleProxyType() {
+        const types: ProxyType[] = ['ant', 'code', 'claudecode'];
+        const currentIndex = types.indexOf(this.currentProxyType);
+        this.currentProxyType = types[(currentIndex + 1) % types.length];
 
-            const models = response.data?.models;
-            if (models && models['gemini-1.5-pro-002']) {
-                const quotaInfo = models['gemini-1.5-pro-002'].quotaInfo;
-                const percentage = Math.round((quotaInfo?.remainingFraction || 0) * 100);
-                return { name: fileName.split('.')[0], percentage };
-            }
-        } catch (error) {
-            console.error(`Error fetching Antigravity quota for ${fileName}:`, error);
-        }
-        return null;
+        // Save the selection
+        this.context.globalState.update('proxyType', this.currentProxyType);
+
+        // Update display
+        this.updateStatusBar();
+
+        vscode.window.showInformationMessage(`Switched to ${this.getProxyTypeLabel()} proxy`);
     }
 
-    private async fetchCodexQuota(
-        serverUrl: string,
-        managementKey: string,
-        fileName: string
-    ): Promise<{ name: string; percentage: number } | null> {
-        try {
-            const response = await axios.post(
-                `${serverUrl}/v0/management/api-call`,
-                {
-                    url: 'https://chatgpt.com/backend-api/wham/usage',
-                    method: 'GET',
-                    headers: {},
-                    body: '',
-                    fileName: fileName
-                },
-                {
-                    headers: { 'X-Management-Key': managementKey },
-                    timeout: 8000
-                }
-            );
-
-            const usage = response.data;
-            if (usage && usage.rate_limits) {
-                const limits = usage.rate_limits;
-                const used = limits.gpt4_omni_text?.usage_count || 0;
-                const total = limits.gpt4_omni_text?.rate_limit || 1;
-                const percentage = Math.round(((total - used) / total) * 100);
-                return { name: fileName.split('.')[0], percentage };
-            }
-        } catch (error) {
-            console.error(`Error fetching Codex quota for ${fileName}:`, error);
+    private getProxyTypeLabel(): string {
+        switch (this.currentProxyType) {
+            case 'ant': return 'Antigravity';
+            case 'code': return 'Codex';
+            case 'claudecode': return 'Claude Code';
         }
-        return null;
     }
 
-    private async fetchGeminiQuota(
-        serverUrl: string,
-        managementKey: string,
-        fileName: string
-    ): Promise<{ name: string; percentage: number } | null> {
-        try {
-            const response = await axios.post(
-                `${serverUrl}/v0/management/api-call`,
-                {
-                    url: 'https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuota',
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: '{}',
-                    fileName: fileName
-                },
-                {
-                    headers: { 'X-Management-Key': managementKey },
-                    timeout: 8000
-                }
-            );
-
-            const quota = response.data?.quota_info;
-            if (quota) {
-                const percentage = Math.round((quota.remaining_fraction || 0) * 100);
-                return { name: fileName.split('.')[0], percentage };
-            }
-        } catch (error) {
-            console.error(`Error fetching Gemini quota for ${fileName}:`, error);
-        }
-        return null;
+    // 获取配额的彩色圆点
+    private getQuotaIndicator(percentage: number): string {
+        if (percentage >= 80) return '🟢';  // 绿色：充足
+        if (percentage >= 50) return '🟡';  // 黄色：一般
+        if (percentage >= 20) return '🟠';  // 橙色：偏低
+        return '🔴';  // 红色：不足
     }
 
-    private updateStatusBar(quotaData: QuotaData) {
-        const parts: string[] = [];
+    // 获取配额的背景色（用于关键警告）
+    private getQuotaBackgroundColor(percentage: number): vscode.ThemeColor | undefined {
+        if (percentage < 20) {
+            return new vscode.ThemeColor('statusBarItem.errorBackground');
+        } else if (percentage < 50) {
+            return new vscode.ThemeColor('statusBarItem.warningBackground');
+        }
+        return undefined;  // 使用默认颜色
+    }
 
-        // Get average percentage for each type
-        if (quotaData.antigravity.length > 0) {
-            const avg = Math.round(
-                quotaData.antigravity.reduce((sum, q) => sum + q.percentage, 0) /
-                quotaData.antigravity.length
-            );
-            parts.push(`Claude: ${avg}%`);
+    public async showModelPicker(): Promise<void> {
+        const modelQuotas = this.quotaManager.getModelQuotas();
+
+        if (modelQuotas.length === 0) {
+            vscode.window.showInformationMessage('No quota data available. Please connect to the server first.');
+            return;
         }
 
-        if (quotaData.codex.length > 0) {
-            const avg = Math.round(
-                quotaData.codex.reduce((sum, q) => sum + q.percentage, 0) /
-                quotaData.codex.length
-            );
-            parts.push(`GPT: ${avg}%`);
-        }
+        const items: vscode.QuickPickItem[] = modelQuotas.map(q => ({
+            label: `${this.getQuotaIndicator(q.percentage)} ${q.displayName}`,
+            description: `${q.percentage}% (${q.fileCount} files)`,
+            detail: `Files: ${q.sourceFiles.join(', ')}`,
+            picked: this.modelFilter.isModelEnabled(q.modelId)
+        }));
 
-        if (quotaData.gemini.length > 0) {
-            const avg = Math.round(
-                quotaData.gemini.reduce((sum, q) => sum + q.percentage, 0) /
-                quotaData.gemini.length
-            );
-            parts.push(`Gemini: ${avg}%`);
-        }
+        const result = await vscode.window.showQuickPick(items, {
+            canPickMany: true,
+            placeHolder: 'Select models to display in status bar'
+        });
 
-        if (parts.length === 0) {
+        if (result) {
+            const selectedIds = result.map(item => {
+                // Extract model ID from label (remove emoji)
+                const labelWithoutEmoji = item.label.replace(/^[\u{1F000}-\u{1F9FF}]\s+/u, '');
+                const quota = modelQuotas.find(q => q.displayName === labelWithoutEmoji);
+                return quota?.modelId;
+            }).filter(Boolean) as string[];
+
+            this.modelFilter.setEnabledModels(selectedIds);
+        }
+    }
+
+    private updateStatusBar() {
+        const enabledModelQuotas = this.quotaManager.getEnabledModelQuotas();
+
+        if (enabledModelQuotas.length === 0) {
             this.statusBarItem.text = '$(cloud) CLI Proxy';
-            this.statusBarItem.tooltip = 'Click to open management panel';
-        } else {
-            this.statusBarItem.text = `$(cloud) ${parts.join(' | ')}`;
-
-            // Build detailed tooltip
-            let tooltip = 'CLI Proxy Quota\n\n';
-            if (quotaData.antigravity.length > 0) {
-                tooltip += 'Antigravity (Claude):\n';
-                quotaData.antigravity.forEach(q => {
-                    tooltip += `  ${q.name}: ${q.percentage}%\n`;
-                });
-            }
-            if (quotaData.codex.length > 0) {
-                tooltip += '\nCodex (GPT):\n';
-                quotaData.codex.forEach(q => {
-                    tooltip += `  ${q.name}: ${q.percentage}%\n`;
-                });
-            }
-            if (quotaData.gemini.length > 0) {
-                tooltip += '\nGemini CLI:\n';
-                quotaData.gemini.forEach(q => {
-                    tooltip += `  ${q.name}: ${q.percentage}%\n`;
-                });
-            }
-            tooltip += '\nClick to open management panel';
-
-            this.statusBarItem.tooltip = tooltip;
+            this.statusBarItem.tooltip = 'No quota data available\n\nClick to select models';
+            this.statusBarItem.backgroundColor = undefined;
+            this.statusBarItem.color = undefined;
+            return;
         }
+
+        // 计算总平均配额（用于背景色警告）
+        const totalAvg = Math.round(
+            enabledModelQuotas.reduce((sum, q) => sum + q.percentage, 0) / enabledModelQuotas.length
+        );
+
+        // 构建状态栏文本，每个模型都带彩色指示器
+        const quotaParts = enabledModelQuotas.map(q =>
+            `${this.getQuotaIndicator(q.percentage)}${q.displayName}:${q.percentage}%`
+        );
+
+        // 主显示：只显示各模型配额
+        this.statusBarItem.text = quotaParts.join(' | ');
+
+        // 根据平均配额设置背景色（仅在配额很低时显示警告色）
+        this.statusBarItem.backgroundColor = this.getQuotaBackgroundColor(totalAvg);
+        this.statusBarItem.color = undefined;  // 使用默认前景色
+
+        // 构建详细 Tooltip
+        let tooltip = `CLI Proxy - Model Quotas\n`;
+        tooltip += `Total Average: ${this.getQuotaIndicator(totalAvg)} ${totalAvg}% (${enabledModelQuotas.length} models)\n\n`;
+        tooltip += 'Enabled Models:\n';
+
+        enabledModelQuotas.forEach(q => {
+            const bar = this.getPercentageBar(q.percentage);
+            tooltip += `  ${this.getQuotaIndicator(q.percentage)} ${q.displayName}: ${bar} ${q.percentage}%\n`;
+            tooltip += `     Files: ${q.fileCount} (${q.sourceFiles.slice(0, 2).join(', ')}${q.fileCount > 2 ? '...' : ''})\n`;
+        });
+
+        tooltip += '\n💡 Click to select which models to display';
+        tooltip += '\n🔄 Use "Cycle Proxy Type" command to switch proxy type';
+
+        this.statusBarItem.tooltip = tooltip;
+    }
+
+    private getProxyIcon(): string {
+        switch (this.currentProxyType) {
+            case 'ant': return 'cloud';
+            case 'code': return 'code';
+            case 'claudecode': return 'symbol-class';
+        }
+    }
+
+    private getPercentageBar(percentage: number): string {
+        const blocks = Math.floor(percentage / 10);
+        const filled = '█'.repeat(blocks);
+        const empty = '░'.repeat(10 - blocks);
+        return filled + empty;
+    }
+
+    private subscribeToEvents(): void {
+        // Subscribe to quota updates
+        this.quotaManager.onQuotaUpdate(() => {
+            this.updateStatusBar();
+        });
+
+        // Subscribe to model quota updates (新增)
+        this.quotaManager.onModelQuotaUpdate(() => {
+            this.updateStatusBar();
+        });
+
+        // Subscribe to filter changes
+        this.modelFilter.onFilterChange(() => {
+            this.updateStatusBar();
+        });
     }
 
     public startAutoRefresh() {

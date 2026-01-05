@@ -15,6 +15,23 @@
   ],
   "main": "./out/extension.js",
   "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "cliproxy-container",
+          "title": "CLI Proxy Manager",
+          "icon": "$(cloud)"
+        }
+      ]
+    },
+    "views": {
+      "cliproxy-container": [
+        {
+          "id": "cliproxy-sidebar",
+          "name": "CLI Proxy Manager"
+        }
+      ]
+    },
     "commands": [
       {
         "command": "cliproxy.openManagement",
@@ -29,8 +46,62 @@
       {
         "command": "cliproxy.openSettings",
         "title": "CLI Proxy: Open Settings"
+      },
+      {
+        "command": "cliproxy.showSetup",
+        "title": "CLI Proxy: Setup Configuration Wizard",
+        "icon": "$(gear)"
+      },
+      {
+        "command": "cliproxy.cycleProxyType",
+        "title": "CLI Proxy: Cycle Proxy Type (Ant → Code → Claude Code)",
+        "icon": "$(sync)"
+      },
+      {
+        "command": "cliproxy.sidebar.editServerUrl",
+        "title": "Edit Server URL",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "cliproxy.sidebar.editManagementKey",
+        "title": "Edit Management Key",
+        "icon": "$(key)"
+      },
+      {
+        "command": "cliproxy.sidebar.connect",
+        "title": "Connect",
+        "icon": "$(plug)"
+      },
+      {
+        "command": "cliproxy.sidebar.disconnect",
+        "title": "Disconnect",
+        "icon": "$(debug-disconnect)"
+      },
+      {
+        "command": "cliproxy.sidebar.toggleAuthFile",
+        "title": "Toggle Auth File",
+        "icon": "$(check)"
+      },
+      {
+        "command": "cliproxy.sidebar.refresh",
+        "title": "Refresh",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "cliproxy.statusbar.selectModels",
+        "title": "Select Models to Display",
+        "icon": "$(filter)"
       }
     ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "cliproxy.sidebar.refresh",
+          "when": "view == cliproxy-sidebar",
+          "group": "navigation"
+        }
+      ]
+    },
     "configuration": {
       "title": "CLI Proxy Manager",
       "properties": {
