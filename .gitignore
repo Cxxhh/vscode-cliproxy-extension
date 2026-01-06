@@ -3,3 +3,6 @@ node_modules
 .vscode-test/
 *.vsix
 .DS_Store
+outher/vscode-antigravity-cockpit
+Cli-Proxy-API-Management-Center
+outher/cc-switch
