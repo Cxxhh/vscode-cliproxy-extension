@@ -39,12 +39,25 @@ export enum ConnectionStatus {
     Error = 'error'
 }
 
+// 状态栏显示格式
+export enum StatusBarFormat {
+    ICON = 'icon',              // 仅图标 🚀
+    DOT = 'dot',                // 仅状态球 🟢
+    PERCENT = 'percent',        // 仅数字 75%
+    COMPACT = 'compact',        // 状态球 + 数字 🟢 75%
+    NAME_PERCENT = 'name_percent', // 模型名 + 数字 Gemini: 75%
+    STANDARD = 'standard'       // 状态球 + 模型名 + 数字 🟢 Gemini: 75% (默认)
+}
+
 // 配置数据
 export interface CliProxyConfig {
     serverUrl: string;
     managementKey: string;
     refreshInterval: number;
     showStatusBar: boolean;
+    statusBarFormat?: StatusBarFormat; // 状态栏显示格式
+    warningThreshold?: number;   // 警告阈值 (默认 50%)
+    criticalThreshold?: number;  // 危险阈值 (默认 20%)
 }
 
 // TreeView 节点类型

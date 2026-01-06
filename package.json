@@ -124,6 +124,41 @@
           "type": "boolean",
           "default": true,
           "description": "Show quota in status bar"
+        },
+        "cliproxy.statusBarFormat": {
+          "type": "string",
+          "default": "standard",
+          "enum": [
+            "icon",
+            "dot",
+            "percent",
+            "compact",
+            "name_percent",
+            "standard"
+          ],
+          "enumDescriptions": [
+            "仅图标 🚀",
+            "仅状态球 🟢",
+            "仅数字 75%",
+            "状态球 + 数字 🟢 75%",
+            "模型名 + 数字 Gemini: 75%",
+            "状态球 + 模型名 + 数字 🟢 Gemini: 75%"
+          ],
+          "description": "Status bar display format"
+        },
+        "cliproxy.warningThreshold": {
+          "type": "number",
+          "default": 50,
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Warning threshold percentage for quota indicator (yellow)"
+        },
+        "cliproxy.criticalThreshold": {
+          "type": "number",
+          "default": 20,
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Critical threshold percentage for quota indicator (red)"
         }
       }
     }
