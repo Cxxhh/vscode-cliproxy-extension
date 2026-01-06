@@ -6,6 +6,7 @@ import { ModelFilter } from './modelFilter';
 import { QuotaManager } from './quotaManager';
 import { SidebarProvider } from './sidebarProvider';
 import { ConnectionStatus } from './types';
+import { I18n, t } from './i18n';
 
 let managementPanel: ManagementPanel | undefined;
 let quotaStatusBar: QuotaStatusBar | undefined;
@@ -19,15 +20,15 @@ async function showSetupWizard() {
 
     // Step 1: Ask for server URL
     const serverUrl = await vscode.window.showInputBox({
-        prompt: 'Enter CLI Proxy Server URL',
-        placeHolder: 'http://localhost:8317',
+        prompt: t('setup.serverUrl.prompt'),
+        placeHolder: t('setup.serverUrl.placeholder'),
         value: config.get<string>('serverUrl', 'http://localhost:8317'),
         validateInput: (value) => {
             if (!value || value.trim() === '') {
-                return 'Server URL is required';
+                return t('setup.serverUrl.required');
             }
             if (!value.startsWith('http://') && !value.startsWith('https://')) {
-                return 'Server URL must start with http:// or https://';
+                return t('setup.serverUrl.invalid');
             }
             return null;
         }
@@ -39,12 +40,12 @@ async function showSetupWizard() {
 
     // Step 2: Ask for management key
     const managementKey = await vscode.window.showInputBox({
-        prompt: 'Enter Management Key (password)',
-        placeHolder: 'Enter your management key',
+        prompt: t('setup.managementKey.prompt'),
+        placeHolder: t('setup.managementKey.placeholder'),
         password: true,
         validateInput: (value) => {
             if (!value || value.trim() === '') {
-                return 'Management Key is required';
+                return t('setup.managementKey.required');
             }
             return null;
         }
@@ -59,19 +60,22 @@ async function showSetupWizard() {
         await config.update('serverUrl', serverUrl.trim(), vscode.ConfigurationTarget.Global);
         await config.update('managementKey', managementKey.trim(), vscode.ConfigurationTarget.Global);
 
-        vscode.window.showInformationMessage('CLI Proxy configuration saved successfully!');
+        vscode.window.showInformationMessage(t('setup.success'));
 
         // Refresh quota after configuration
         if (quotaStatusBar) {
             await quotaStatusBar.refresh();
         }
     } catch (error) {
-        vscode.window.showErrorMessage(`Failed to save configuration: ${error}`);
+        vscode.window.showErrorMessage(`${t('setup.failed')}: ${error}`);
     }
 }
 
 export function activate(context: vscode.ExtensionContext) {
     console.log('CLI Proxy Manager extension is now active');
+
+    // 0. Initialize i18n first
+    I18n.initialize(context);
 
     // 1. Initialize core managers
     configManager = new ConfigManager(context);
@@ -139,6 +143,8 @@ export function activate(context: vscode.ExtensionContext) {
         'cliproxy.cycleProxyType',
         () => {
             quotaStatusBar?.cycleProxyType();
+            // Also update sidebar view
+            sidebarProvider?.refresh();
         }
     );
 
@@ -193,6 +199,24 @@ export function activate(context: vscode.ExtensionContext) {
         }
     );
 
+    // Language switch command
+    const switchLanguageCommand = vscode.commands.registerCommand(
+        'cliproxy.switchLanguage',
+        async () => {
+            await I18n.getInstance().switchLanguage();
+        }
+    );
+
+    // Sidebar proxy switch command
+    const sidebarSwitchProxyTypeCommand = vscode.commands.registerCommand(
+        'cliproxy.sidebar.switchProxyType',
+        async () => {
+            await sidebarProvider?.switchProxyType();
+            // Also update status bar
+            quotaStatusBar?.cycleProxyType();
+        }
+    );
+
     context.subscriptions.push(
         openManagementCommand,
         refreshQuotaCommand,
@@ -205,7 +229,9 @@ export function activate(context: vscode.ExtensionContext) {
         disconnectCommand,
         toggleAuthFileCommand,
         sidebarRefreshCommand,
-        selectModelsCommand
+        selectModelsCommand,
+        switchLanguageCommand,
+        sidebarSwitchProxyTypeCommand
     );
 
     // 5. Setup event listeners
@@ -219,6 +245,11 @@ export function activate(context: vscode.ExtensionContext) {
     });
 
     modelFilter.onFilterChange(() => {
+        sidebarProvider?.refresh();
+    });
+
+    // Listen to language changes
+    I18n.getInstance().onLanguageChange(() => {
         sidebarProvider?.refresh();
     });
 

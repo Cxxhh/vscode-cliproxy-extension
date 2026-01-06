@@ -67,5 +67,9 @@ export enum TreeItemType {
     Connection = 'connection',
     ConnectionItem = 'connectionItem',
     AuthFiles = 'authfiles',
-    AuthFile = 'authfile'
+    AuthFile = 'authfile',
+    Language = 'language',
+    LanguageItem = 'languageItem',
+    ProxySwitch = 'proxySwitch',
+    ProxySwitchItem = 'proxySwitchItem'
 }

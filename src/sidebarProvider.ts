@@ -2,7 +2,8 @@ import * as vscode from 'vscode';
 import { ConfigManager } from './configManager';
 import { QuotaManager } from './quotaManager';
 import { ModelFilter } from './modelFilter';
-import { ConnectionStatus, TreeItemType } from './types';
+import { ConnectionStatus, TreeItemType, ProxyType } from './types';
+import { t } from './i18n';
 
 class CliProxyTreeItem extends vscode.TreeItem {
     constructor(
@@ -45,7 +46,7 @@ export class SidebarProvider implements vscode.TreeDataProvider<CliProxyTreeItem
             // Root level
             return [
                 new CliProxyTreeItem(
-                    'Configuration',
+                    t('sidebar.configuration'),
                     TreeItemType.Configuration,
                     vscode.TreeItemCollapsibleState.Expanded,
                     undefined,
@@ -53,7 +54,7 @@ export class SidebarProvider implements vscode.TreeDataProvider<CliProxyTreeItem
                     new vscode.ThemeIcon('gear')
                 ),
                 new CliProxyTreeItem(
-                    'Connection',
+                    t('sidebar.connection'),
                     TreeItemType.Connection,
                     vscode.TreeItemCollapsibleState.Expanded,
                     undefined,
@@ -61,7 +62,7 @@ export class SidebarProvider implements vscode.TreeDataProvider<CliProxyTreeItem
                     new vscode.ThemeIcon('plug')
                 ),
                 new CliProxyTreeItem(
-                    'Auth Files',
+                    t('sidebar.authFiles'),
                     TreeItemType.AuthFiles,
                     vscode.TreeItemCollapsibleState.Expanded,
                     undefined,
@@ -92,32 +93,73 @@ export class SidebarProvider implements vscode.TreeDataProvider<CliProxyTreeItem
 
         // Server URL item
         items.push(new CliProxyTreeItem(
-            `Server URL: ${config.serverUrl}`,
+            `${t('sidebar.serverUrl')}: ${config.serverUrl}`,
             TreeItemType.ConfigurationItem,
             vscode.TreeItemCollapsibleState.None,
             {
                 command: 'cliproxy.sidebar.editServerUrl',
-                title: 'Edit Server URL'
+                title: t('sidebar.editServerUrl')
             },
             'config-serverUrl',
             new vscode.ThemeIcon('globe')
         ));
 
         // Management Key item
-        const keyDisplay = config.managementKey ? '*'.repeat(8) : 'Not configured';
+        const keyDisplay = config.managementKey ? '*'.repeat(8) : t('sidebar.notConfigured');
         items.push(new CliProxyTreeItem(
-            `Management Key: ${keyDisplay}`,
+            `${t('sidebar.managementKey')}: ${keyDisplay}`,
             TreeItemType.ConfigurationItem,
             vscode.TreeItemCollapsibleState.None,
             {
                 command: 'cliproxy.sidebar.editManagementKey',
-                title: 'Edit Management Key'
+                title: t('sidebar.editManagementKey')
             },
             'config-managementKey',
             new vscode.ThemeIcon('key')
         ));
 
+        // Proxy Type item
+        const currentProxyType = this.getCurrentProxyType();
+        const proxyLabel = this.getProxyTypeLabel(currentProxyType);
+        items.push(new CliProxyTreeItem(
+            `${t('sidebar.proxyType')}: ${proxyLabel}`,
+            TreeItemType.ConfigurationItem,
+            vscode.TreeItemCollapsibleState.None,
+            {
+                command: 'cliproxy.sidebar.switchProxyType',
+                title: t('sidebar.switchProxyType')
+            },
+            'config-proxyType',
+            this.getProxyTypeIcon(currentProxyType)
+        ));
+
         return items;
+    }
+
+    private getCurrentProxyType(): ProxyType {
+        return this.context.globalState.get<ProxyType>('proxyType', 'ant');
+    }
+
+    private getProxyTypeLabel(type: ProxyType): string {
+        switch (type) {
+            case 'ant':
+                return t('proxy.antigravity');
+            case 'code':
+                return t('proxy.codex');
+            case 'claudecode':
+                return t('proxy.claudecode');
+        }
+    }
+
+    private getProxyTypeIcon(type: ProxyType): vscode.ThemeIcon {
+        switch (type) {
+            case 'ant':
+                return new vscode.ThemeIcon('cloud');
+            case 'code':
+                return new vscode.ThemeIcon('code');
+            case 'claudecode':
+                return new vscode.ThemeIcon('symbol-class');
+        }
     }
 
     private buildConnectionNode(): CliProxyTreeItem[] {
@@ -128,19 +170,19 @@ export class SidebarProvider implements vscode.TreeDataProvider<CliProxyTreeItem
         let statusIcon = '';
         switch (this.connectionStatus) {
             case ConnectionStatus.Disconnected:
-                statusText = 'Status: Disconnected';
+                statusText = `${t('sidebar.status')}: ${t('sidebar.disconnected')}`;
                 statusIcon = 'circle-slash';
                 break;
             case ConnectionStatus.Connecting:
-                statusText = 'Status: Connecting...';
+                statusText = `${t('sidebar.status')}: ${t('sidebar.connecting')}`;
                 statusIcon = 'loading~spin';
                 break;
             case ConnectionStatus.Connected:
-                statusText = 'Status: Connected';
+                statusText = `${t('sidebar.status')}: ${t('sidebar.connected')}`;
                 statusIcon = 'check';
                 break;
             case ConnectionStatus.Error:
-                statusText = 'Status: Error';
+                statusText = `${t('sidebar.status')}: ${t('sidebar.error')}`;
                 statusIcon = 'error';
                 break;
         }
@@ -157,12 +199,12 @@ export class SidebarProvider implements vscode.TreeDataProvider<CliProxyTreeItem
         // Connect/Disconnect button
         if (this.connectionStatus === ConnectionStatus.Connected) {
             items.push(new CliProxyTreeItem(
-                'Disconnect',
+                t('sidebar.disconnect'),
                 TreeItemType.ConnectionItem,
                 vscode.TreeItemCollapsibleState.None,
                 {
                     command: 'cliproxy.sidebar.disconnect',
-                    title: 'Disconnect'
+                    title: t('sidebar.disconnect')
                 },
                 'connection-disconnect',
                 new vscode.ThemeIcon('debug-disconnect')
@@ -170,24 +212,24 @@ export class SidebarProvider implements vscode.TreeDataProvider<CliProxyTreeItem
 
             // Open Management Panel button
             items.push(new CliProxyTreeItem(
-                'Open Management Panel',
+                t('sidebar.openManagement'),
                 TreeItemType.ConnectionItem,
                 vscode.TreeItemCollapsibleState.None,
                 {
                     command: 'cliproxy.openManagement',
-                    title: 'Open Management Panel'
+                    title: t('sidebar.openManagement')
                 },
                 'connection-open',
                 new vscode.ThemeIcon('globe')
             ));
         } else {
             items.push(new CliProxyTreeItem(
-                'Connect',
+                t('sidebar.connect'),
                 TreeItemType.ConnectionItem,
                 vscode.TreeItemCollapsibleState.None,
                 {
                     command: 'cliproxy.sidebar.connect',
-                    title: 'Connect'
+                    title: t('sidebar.connect')
                 },
                 'connection-connect',
                 new vscode.ThemeIcon('plug')
@@ -202,7 +244,7 @@ export class SidebarProvider implements vscode.TreeDataProvider<CliProxyTreeItem
 
         if (quotas.length === 0) {
             return [new CliProxyTreeItem(
-                'No auth files found',
+                t('sidebar.noAuthFiles'),
                 TreeItemType.AuthFile,
                 vscode.TreeItemCollapsibleState.None,
                 undefined,
@@ -251,7 +293,7 @@ export class SidebarProvider implements vscode.TreeDataProvider<CliProxyTreeItem
         const validation = this.configManager.validateConfig(config);
 
         if (!validation.valid) {
-            vscode.window.showErrorMessage(`Configuration invalid: ${validation.errors.join(', ')}`);
+            vscode.window.showErrorMessage(`${t('sidebar.configInvalid')}: ${validation.errors.join(', ')}`);
             return;
         }
 
@@ -263,13 +305,13 @@ export class SidebarProvider implements vscode.TreeDataProvider<CliProxyTreeItem
             await this.quotaManager.refreshQuotas();
 
             this.connectionStatus = ConnectionStatus.Connected;
-            vscode.window.showInformationMessage('Connected to CLI Proxy server successfully');
+            vscode.window.showInformationMessage(t('sidebar.connectSuccess'));
 
             // Auto-open ManagementPanel
             vscode.commands.executeCommand('cliproxy.openManagement');
         } catch (error) {
             this.connectionStatus = ConnectionStatus.Error;
-            vscode.window.showErrorMessage(`Failed to connect: ${error}`);
+            vscode.window.showErrorMessage(`${t('sidebar.connectFailed')}: ${error}`);
         } finally {
             this.refresh();
         }
@@ -277,21 +319,21 @@ export class SidebarProvider implements vscode.TreeDataProvider<CliProxyTreeItem
 
     public disconnect(): void {
         this.connectionStatus = ConnectionStatus.Disconnected;
-        vscode.window.showInformationMessage('Disconnected from CLI Proxy server');
+        vscode.window.showInformationMessage(t('sidebar.disconnectSuccess'));
         this.refresh();
     }
 
     public async editServerUrl(): Promise<void> {
         const config = this.configManager.getConfig();
         const newUrl = await vscode.window.showInputBox({
-            prompt: 'Enter CLI Proxy Server URL',
+            prompt: t('setup.serverUrl.prompt'),
             value: config.serverUrl,
             validateInput: (value) => {
                 if (!value || value.trim() === '') {
-                    return 'Server URL is required';
+                    return t('setup.serverUrl.required');
                 }
                 if (!value.startsWith('http://') && !value.startsWith('https://')) {
-                    return 'URL must start with http:// or https://';
+                    return t('setup.serverUrl.invalid');
                 }
                 return null;
             }
@@ -299,17 +341,17 @@ export class SidebarProvider implements vscode.TreeDataProvider<CliProxyTreeItem
 
         if (newUrl) {
             await this.configManager.updateConfig('serverUrl', newUrl.trim());
-            vscode.window.showInformationMessage('Server URL updated');
+            vscode.window.showInformationMessage(t('sidebar.serverUrlUpdated'));
         }
     }
 
     public async editManagementKey(): Promise<void> {
         const newKey = await vscode.window.showInputBox({
-            prompt: 'Enter Management Key',
+            prompt: t('setup.managementKey.prompt'),
             password: true,
             validateInput: (value) => {
                 if (!value || value.trim() === '') {
-                    return 'Management Key is required';
+                    return t('setup.managementKey.required');
                 }
                 return null;
             }
@@ -317,13 +359,38 @@ export class SidebarProvider implements vscode.TreeDataProvider<CliProxyTreeItem
 
         if (newKey) {
             await this.configManager.updateConfig('managementKey', newKey.trim());
-            vscode.window.showInformationMessage('Management Key updated');
+            vscode.window.showInformationMessage(t('sidebar.managementKeyUpdated'));
         }
     }
 
     public toggleAuthFile(fileName: string): void {
         this.modelFilter.toggleModel(fileName);
         this.refresh();
+    }
+
+    public async switchProxyType(): Promise<void> {
+        const proxyTypes: { label: string; value: ProxyType }[] = [
+            { label: t('proxy.antigravity'), value: 'ant' },
+            { label: t('proxy.codex'), value: 'code' },
+            { label: t('proxy.claudecode'), value: 'claudecode' }
+        ];
+
+        const currentType = this.getCurrentProxyType();
+        const items = proxyTypes.map(pt => ({
+            label: pt.value === currentType ? `✓ ${pt.label}` : `  ${pt.label}`,
+            value: pt.value,
+            picked: pt.value === currentType
+        }));
+
+        const selected = await vscode.window.showQuickPick(items, {
+            placeHolder: t('sidebar.switchProxyType')
+        });
+
+        if (selected && selected.value !== currentType) {
+            await this.context.globalState.update('proxyType', selected.value);
+            vscode.window.showInformationMessage(`${t('statusbar.switchedToProxy')} ${selected.label.trim()}`);
+            this.refresh();
+        }
     }
 
     public dispose(): void {

@@ -87,6 +87,8 @@ interface Translations {
     'proxy.antigravity': string;
     'proxy.codex': string;
     'proxy.claudecode': string;
+    'proxy.current': string;
+    'proxy.switchTo': string;
 
     // Language
     'language.current': string;
@@ -180,6 +182,8 @@ const en: Translations = {
     'proxy.antigravity': 'Antigravity',
     'proxy.codex': 'Codex',
     'proxy.claudecode': 'Claude Code',
+    'proxy.current': 'Current Proxy',
+    'proxy.switchTo': 'Switch to',
 
     // Language
     'language.current': 'Current Language',
@@ -273,6 +277,8 @@ const zhCN: Translations = {
     'proxy.antigravity': 'Antigravity',
     'proxy.codex': 'Codex',
     'proxy.claudecode': 'Claude Code',
+    'proxy.current': '当前代理',
+    'proxy.switchTo': '切换到',
 
     // Language
     'language.current': '当前语言',
@@ -306,9 +312,8 @@ export class I18n {
         if (savedLang) {
             this.currentLanguage = savedLang;
         } else {
-            // Use VSCode's display language
-            const vscodeLocale = JSON.parse(process.env.VSCODE_NLS_CONFIG || '{}').locale || 'en';
-            this.currentLanguage = vscodeLocale.startsWith('zh') ? 'zh-CN' : 'en';
+            // Default to Chinese
+            this.currentLanguage = 'zh-CN';
         }
 
         // Listen for configuration changes

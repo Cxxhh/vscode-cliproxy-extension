@@ -91,6 +91,16 @@
         "command": "cliproxy.statusbar.selectModels",
         "title": "Select Models to Display",
         "icon": "$(filter)"
+      },
+      {
+        "command": "cliproxy.switchLanguage",
+        "title": "CLI Proxy: Switch Language / 切换语言",
+        "icon": "$(globe)"
+      },
+      {
+        "command": "cliproxy.sidebar.switchProxyType",
+        "title": "Switch Proxy Type",
+        "icon": "$(sync)"
       }
     ],
     "menus": {
@@ -159,6 +169,19 @@
           "minimum": 0,
           "maximum": 100,
           "description": "Critical threshold percentage for quota indicator (red)"
+        },
+        "cliproxy.language": {
+          "type": "string",
+          "default": "zh-CN",
+          "enum": [
+            "en",
+            "zh-CN"
+          ],
+          "enumDescriptions": [
+            "English",
+            "中文"
+          ],
+          "description": "Extension language / 扩展语言"
         }
       }
     }
