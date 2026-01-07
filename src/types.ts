@@ -12,13 +12,21 @@ export interface AuthFile {
     enabled?: boolean;
 }
 
+// 文件配额详情
+export interface FileQuotaDetail {
+    fileName: string;         // 文件名
+    displayName: string;      // 文件显示名称
+    percentage: number;       // 该文件对此模型的配额百分比
+}
+
 // 模型配额信息（新增 - 按模型聚合）
 export interface ModelQuota {
     modelId: string;          // 模型 ID，如 "gemini-1.5-pro-002"
     displayName: string;      // 显示名称，如 "Gemini 1.5 Pro"
-    percentage: number;       // 配额百分比 0-100
+    percentage: number;       // 配额百分比 0-100（平均值）
     fileCount: number;        // 关联的文件数量
     sourceFiles: string[];    // 来源文件列表
+    fileQuotaDetails: FileQuotaDetail[]; // 每个文件的详细配额信息
     enabled: boolean;         // 是否启用
 }
 

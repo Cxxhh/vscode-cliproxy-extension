@@ -2,7 +2,7 @@ import * as vscode from 'vscode';
 import axios from 'axios';
 import { ConfigManager } from './configManager';
 import { ModelFilter } from './modelFilter';
-import { AuthFile, QuotaInfo, AuthFileType, ModelQuota } from './types';
+import { AuthFile, QuotaInfo, AuthFileType, ModelQuota, FileQuotaDetail } from './types';
 
 export class QuotaManager {
     private quotaData: QuotaInfo[] = [];
@@ -43,7 +43,11 @@ export class QuotaManager {
             console.log('[QuotaManager] Received auth files:', authFiles.length, authFiles);
 
             // 存储所有模型的配额数据，用于聚合
-            const modelDataMap = new Map<string, { percentages: number[]; files: string[] }>();
+            const modelDataMap = new Map<string, {
+                percentages: number[];
+                files: string[];
+                fileDetails: FileQuotaDetail[];
+            }>();
 
             for (const file of authFiles) {
                 const authIndex = (file as any).authIndex;
@@ -61,11 +65,16 @@ export class QuotaManager {
                     if (models) {
                         for (const [modelId, quota] of Object.entries(models)) {
                             if (!modelDataMap.has(modelId)) {
-                                modelDataMap.set(modelId, { percentages: [], files: [] });
+                                modelDataMap.set(modelId, { percentages: [], files: [], fileDetails: [] });
                             }
                             const data = modelDataMap.get(modelId)!;
                             data.percentages.push(quota.percentage);
                             data.files.push(file.name);
+                            data.fileDetails.push({
+                                fileName: file.name,
+                                displayName: file.displayName,
+                                percentage: quota.percentage
+                            });
                         }
                     }
                 } else if (file.type === 'CODEX_CONFIG') {
@@ -74,11 +83,16 @@ export class QuotaManager {
                     if (quota) {
                         const modelId = 'codex';
                         if (!modelDataMap.has(modelId)) {
-                            modelDataMap.set(modelId, { percentages: [], files: [] });
+                            modelDataMap.set(modelId, { percentages: [], files: [], fileDetails: [] });
                         }
                         const data = modelDataMap.get(modelId)!;
                         data.percentages.push(quota.percentage);
                         data.files.push(file.name);
+                        data.fileDetails.push({
+                            fileName: file.name,
+                            displayName: file.displayName,
+                            percentage: quota.percentage
+                        });
                     }
                 } else if (file.type === 'GEMINI_CLI_CONFIG') {
                     // Gemini CLI 按文件处理（暂不聚合）
@@ -86,11 +100,16 @@ export class QuotaManager {
                     if (quota) {
                         const modelId = 'gemini-cli';
                         if (!modelDataMap.has(modelId)) {
-                            modelDataMap.set(modelId, { percentages: [], files: [] });
+                            modelDataMap.set(modelId, { percentages: [], files: [], fileDetails: [] });
                         }
                         const data = modelDataMap.get(modelId)!;
                         data.percentages.push(quota.percentage);
                         data.files.push(file.name);
+                        data.fileDetails.push({
+                            fileName: file.name,
+                            displayName: file.displayName,
+                            percentage: quota.percentage
+                        });
                     }
                 }
             }
@@ -109,6 +128,7 @@ export class QuotaManager {
                     percentage: avgPercentage,
                     fileCount: data.files.length,
                     sourceFiles: data.files,
+                    fileQuotaDetails: data.fileDetails,
                     enabled: this.modelFilter.isModelEnabled(modelId)
                 });
             }

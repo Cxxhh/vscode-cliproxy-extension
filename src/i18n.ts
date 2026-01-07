@@ -63,6 +63,16 @@ interface Translations {
     'statusbar.selectModelsPlaceholder': string;
     'statusbar.noQuotaData': string;
     'statusbar.connectFirst': string;
+    'statusbar.average': string;
+    'statusbar.authFile': string;
+    'statusbar.quota': string;
+    'statusbar.progress': string;
+
+    // Quota Notifications
+    'notification.quotaDepleted': string;
+    'notification.quotaDepletedDetail': string;
+    'notification.quotaLow': string;
+    'notification.quotaLowDetail': string;
 
     // Quota Status Bar - Errors
     'error.connectionRefused': string;
@@ -158,6 +168,16 @@ const en: Translations = {
     'statusbar.selectModelsPlaceholder': 'Select models to display in status bar',
     'statusbar.noQuotaData': 'No quota data available',
     'statusbar.connectFirst': 'Please connect to the server first.',
+    'statusbar.average': 'Average',
+    'statusbar.authFile': 'Auth File',
+    'statusbar.quota': 'Quota',
+    'statusbar.progress': 'Progress',
+
+    // Quota Notifications
+    'notification.quotaDepleted': 'Quota Depleted',
+    'notification.quotaDepletedDetail': '{0} - {1} quota is depleted (0%)',
+    'notification.quotaLow': 'Quota Low Warning',
+    'notification.quotaLowDetail': '{0} - {1} quota is low ({2}%)',
 
     // Quota Status Bar - Errors
     'error.connectionRefused': 'Connection refused',
@@ -253,6 +273,16 @@ const zhCN: Translations = {
     'statusbar.selectModelsPlaceholder': '选择要在状态栏中显示的模型',
     'statusbar.noQuotaData': '无配额数据可用',
     'statusbar.connectFirst': '请先连接到服务器。',
+    'statusbar.average': '平均',
+    'statusbar.authFile': '认证文件',
+    'statusbar.quota': '配额',
+    'statusbar.progress': '进度',
+
+    // Quota Notifications
+    'notification.quotaDepleted': '额度已耗尽',
+    'notification.quotaDepletedDetail': '{0} - {1} 模型额度已耗尽 (0%)',
+    'notification.quotaLow': '额度不足警告',
+    'notification.quotaLowDetail': '{0} - {1} 模型额度不足 ({2}%)',
 
     // Quota Status Bar - Errors
     'error.connectionRefused': '连接被拒绝',

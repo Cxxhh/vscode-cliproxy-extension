@@ -3,12 +3,14 @@ import axios from 'axios';
 import { QuotaManager } from './quotaManager';
 import { ModelFilter } from './modelFilter';
 import { ProxyType, StatusBarFormat, ModelQuota } from './types';
+import { t, I18n } from './i18n';
 
 export class QuotaStatusBar {
     private statusBarItem: vscode.StatusBarItem;
     private context: vscode.ExtensionContext;
     private refreshTimer: NodeJS.Timeout | undefined;
     private currentProxyType: ProxyType = 'ant';
+    private notifiedDepletedQuotas: Set<string> = new Set(); // 记录已通知的耗尽配额
 
     constructor(
         context: vscode.ExtensionContext,
@@ -165,20 +167,20 @@ export class QuotaStatusBar {
         const config = vscode.workspace.getConfiguration('cliproxy');
 
         if (modelQuotas.length === 0) {
-            vscode.window.showInformationMessage('No quota data available. Please connect to the server first.');
+            vscode.window.showInformationMessage(t('statusbar.connectFirst'));
             return;
         }
 
         const items: vscode.QuickPickItem[] = modelQuotas.map(q => ({
             label: `${this.getQuotaIndicator(q.percentage, config)} ${q.displayName}`,
-            description: `${q.percentage}% (${q.fileCount} files)`,
+            description: `${q.percentage}% (${q.fileCount} ${t('common.files')})`,
             detail: `Files: ${q.sourceFiles.join(', ')}`,
             picked: this.modelFilter.isModelEnabled(q.modelId)
         }));
 
         const result = await vscode.window.showQuickPick(items, {
             canPickMany: true,
-            placeHolder: 'Select models to display in status bar'
+            placeHolder: t('statusbar.selectModelsPlaceholder')
         });
 
         if (result) {
@@ -199,12 +201,15 @@ export class QuotaStatusBar {
         const format = config.get<string>('statusBarFormat', StatusBarFormat.STANDARD) as StatusBarFormat;
 
         if (enabledModelQuotas.length === 0) {
-            this.statusBarItem.text = '$(cloud) CLI Proxy';
+            this.statusBarItem.text = `$(cloud) ${t('statusbar.cliProxy')}`;
             this.statusBarItem.tooltip = this.generateMarkdownTooltip([], config);
             this.statusBarItem.backgroundColor = undefined;
             this.statusBarItem.color = undefined;
             return;
         }
+
+        // 检查额度耗尽通知
+        this.checkQuotaDepletedNotifications(enabledModelQuotas);
 
         // 仅图标模式：直接显示图标
         if (format === StatusBarFormat.ICON) {
@@ -214,17 +219,17 @@ export class QuotaStatusBar {
             return;
         }
 
-        // 计算总平均配额（用于背景色警告）
+        // 计算总平均配额（仅用于背景色警告）
         const totalAvg = Math.round(
             enabledModelQuotas.reduce((sum, q) => sum + q.percentage, 0) / enabledModelQuotas.length
         );
 
-        // 构建状态栏文本
+        // 构建状态栏文本：显示每个模型的平均额度
         const quotaParts = enabledModelQuotas.map(q =>
             this.formatStatusBarText(q.displayName, q.percentage, format, config)
         ).filter(Boolean); // 过滤掉空字符串
 
-        // 主显示：模型配额
+        // 主显示：每个模型的配额
         if (quotaParts.length > 0) {
             this.statusBarItem.text = quotaParts.join(' | ');
         } else {
@@ -246,6 +251,31 @@ export class QuotaStatusBar {
         this.statusBarItem.tooltip = this.generateMarkdownTooltip(enabledModelQuotas, config);
     }
 
+    // 检查额度耗尽并发送通知
+    private checkQuotaDepletedNotifications(modelQuotas: ModelQuota[]): void {
+        for (const model of modelQuotas) {
+            if (model.fileQuotaDetails && model.fileQuotaDetails.length > 0) {
+                for (const fileDetail of model.fileQuotaDetails) {
+                    const notificationKey = `${fileDetail.fileName}:${model.modelId}`;
+
+                    // 检查额度是否耗尽（0%）
+                    if (fileDetail.percentage <= 0) {
+                        // 如果还没有通知过，则发送通知
+                        if (!this.notifiedDepletedQuotas.has(notificationKey)) {
+                            this.notifiedDepletedQuotas.add(notificationKey);
+                            vscode.window.showWarningMessage(
+                                t('notification.quotaDepletedDetail', fileDetail.displayName, model.displayName)
+                            );
+                        }
+                    } else {
+                        // 如果额度恢复了，从已通知列表中移除
+                        this.notifiedDepletedQuotas.delete(notificationKey);
+                    }
+                }
+            }
+        }
+    }
+
     private getProxyIcon(): string {
         switch (this.currentProxyType) {
             case 'ant': return 'cloud';
@@ -254,41 +284,67 @@ export class QuotaStatusBar {
         }
     }
 
-    // 生成 Markdown 格式的 Tooltip（表格形式）
+    // 生成 Markdown 格式的 Tooltip（显示每个模型在各个认证文件中的额度详情）
     private generateMarkdownTooltip(modelQuotas: ModelQuota[], config: vscode.WorkspaceConfiguration): vscode.MarkdownString {
         const md = new vscode.MarkdownString();
         md.isTrusted = true;
         md.supportHtml = true;
 
         if (modelQuotas.length === 0) {
-            md.appendMarkdown('**🚀 CLI Proxy Manager**\n\n');
-            md.appendMarkdown('*No quota data available*\n\n');
-            md.appendMarkdown('💡 Click to select which models to display');
+            md.appendMarkdown(`**🚀 ${t('statusbar.cliProxy')}**\n\n`);
+            md.appendMarkdown(`*${t('statusbar.noData')}*\n\n`);
+            md.appendMarkdown(`💡 ${t('statusbar.clickToSelect')}`);
             return md;
         }
 
         // 标题行
-        md.appendMarkdown('**🚀 CLI Proxy - Model Quotas**\n\n');
+        md.appendMarkdown(`**🚀 ${t('statusbar.modelQuotas')}**\n\n`);
 
-        // 构建 Markdown 表格
-        md.appendMarkdown('| | | |\n');
-        md.appendMarkdown('| :--- | :--- | :--- |\n');
-
+        // 为每个模型显示其在各个认证文件中的额度详情
         for (const model of modelQuotas) {
-            const pct = model.percentage ?? 0;
-            const icon = this.getQuotaIndicator(pct, config);
-            const bar = this.generateCompactProgressBar(pct);
-            const fileInfo = `${model.fileCount} files`;
+            const avgPct = model.percentage ?? 0;
+            const avgIcon = this.getQuotaIndicator(avgPct, config);
+            const avgBar = this.generateCompactProgressBar(avgPct);
 
-            // 使用完整模型名称和紧凑进度条
-            const pctDisplay = (Math.floor(pct * 100) / 100).toFixed(2);
-            md.appendMarkdown(`| ${icon} **${model.displayName}** | \`${bar}\` | ${pctDisplay}% (${fileInfo}) |\n`);
+            // 模型标题（显示该模型的平均配额）
+            const avgPctDisplay = (Math.floor(avgPct * 100) / 100).toFixed(2);
+            md.appendMarkdown(`**${avgIcon} ${model.displayName}** - ${t('statusbar.average')}: ${avgPctDisplay}%\n\n`);
+
+            // 显示该模型在每个认证文件中的配额详情
+            if (model.fileQuotaDetails && model.fileQuotaDetails.length > 0) {
+                if (model.fileQuotaDetails.length > 1) {
+                    // 多个文件：显示表格
+                    md.appendMarkdown(`| ${t('statusbar.authFile')} | ${t('statusbar.quota')} | ${t('statusbar.progress')} |\n`);
+                    md.appendMarkdown('| :--- | :---: | :--- |\n');
+
+                    for (const fileDetail of model.fileQuotaDetails) {
+                        const filePct = fileDetail.percentage ?? 0;
+                        const fileIcon = this.getQuotaIndicator(filePct, config);
+                        const fileBar = this.generateCompactProgressBar(filePct);
+                        const filePctDisplay = (Math.floor(filePct * 100) / 100).toFixed(2);
+
+                        md.appendMarkdown(`| ${fileIcon} ${fileDetail.displayName} | ${filePctDisplay}% | \`${fileBar}\` |\n`);
+                    }
+
+                    md.appendMarkdown('\n');
+                } else {
+                    // 只有一个文件：简单显示
+                    const fileDetail = model.fileQuotaDetails[0];
+                    const filePct = fileDetail.percentage ?? 0;
+                    const fileIcon = this.getQuotaIndicator(filePct, config);
+                    const fileBar = this.generateCompactProgressBar(filePct);
+                    const filePctDisplay = (Math.floor(filePct * 100) / 100).toFixed(2);
+
+                    md.appendMarkdown(`${fileIcon} **${fileDetail.displayName}**: ${filePctDisplay}%\n\n`);
+                    md.appendMarkdown(`${t('statusbar.progress')}: \`${fileBar}\`\n\n`);
+                }
+            }
         }
 
         // 底部提示
-        md.appendMarkdown('\n---\n');
-        md.appendMarkdown('*💡 Click to select which models to display*\n\n');
-        md.appendMarkdown('*🔄 Use "Cycle Proxy Type" command to switch proxy type*');
+        md.appendMarkdown('---\n');
+        md.appendMarkdown(`*💡 ${t('statusbar.clickToSelectModels')}*\n\n`);
+        md.appendMarkdown(`*🔄 ${t('statusbar.cycleProxyType')}*`);
 
         return md;
     }
@@ -313,6 +369,12 @@ export class QuotaStatusBar {
 
         // Subscribe to filter changes
         this.modelFilter.onFilterChange(() => {
+            this.updateStatusBar();
+        });
+
+        // Subscribe to language changes
+        const i18n = I18n.getInstance();
+        i18n.onLanguageChange(() => {
             this.updateStatusBar();
         });
     }
