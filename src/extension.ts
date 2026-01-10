@@ -7,6 +7,8 @@ import { QuotaManager } from './quotaManager';
 import { SidebarProvider } from './sidebarProvider';
 import { ConnectionStatus } from './types';
 import { I18n, t } from './i18n';
+import { AICommitConfig } from './ai-commit/config';
+import { generateCommitMessage, configureAICommit } from './ai-commit';
 
 let managementPanel: ManagementPanel | undefined;
 let quotaStatusBar: QuotaStatusBar | undefined;
@@ -76,6 +78,9 @@ export function activate(context: vscode.ExtensionContext) {
 
     // 0. Initialize i18n first
     I18n.initialize(context);
+
+    // 0.1 Initialize AI Commit config
+    AICommitConfig.getInstance(context);
 
     // 1. Initialize core managers
     configManager = new ConfigManager(context);
@@ -217,6 +222,64 @@ export function activate(context: vscode.ExtensionContext) {
         }
     );
 
+    // AI Commit commands
+    const aiCommitCommand = vscode.commands.registerCommand(
+        'cliproxy.aiCommit',
+        async (arg) => {
+            await generateCommitMessage(arg);
+        }
+    );
+
+    const aiCommitConfigureCommand = vscode.commands.registerCommand(
+        'cliproxy.aiCommit.configure',
+        async () => {
+            await configureAICommit();
+        }
+    );
+
+    // AI Commit Sidebar commands
+    const aiCommitEditApiKeyCommand = vscode.commands.registerCommand(
+        'cliproxy.aiCommit.sidebar.editApiKey',
+        () => {
+            sidebarProvider?.editAICommitApiKey();
+        }
+    );
+
+    const aiCommitEditModelCommand = vscode.commands.registerCommand(
+        'cliproxy.aiCommit.sidebar.editModel',
+        () => {
+            sidebarProvider?.editAICommitModel();
+        }
+    );
+
+    const aiCommitEditLanguageCommand = vscode.commands.registerCommand(
+        'cliproxy.aiCommit.sidebar.editLanguage',
+        () => {
+            sidebarProvider?.editAICommitLanguage();
+        }
+    );
+
+    const aiCommitEditTemperatureCommand = vscode.commands.registerCommand(
+        'cliproxy.aiCommit.sidebar.editTemperature',
+        () => {
+            sidebarProvider?.editAICommitTemperature();
+        }
+    );
+
+    const aiCommitEditBaseUrlCommand = vscode.commands.registerCommand(
+        'cliproxy.aiCommit.sidebar.editBaseUrl',
+        () => {
+            sidebarProvider?.editAICommitBaseUrl();
+        }
+    );
+
+    const aiCommitOpenPromptFileCommand = vscode.commands.registerCommand(
+        'cliproxy.aiCommit.sidebar.openPromptFile',
+        () => {
+            sidebarProvider?.openAICommitPromptFile();
+        }
+    );
+
     context.subscriptions.push(
         openManagementCommand,
         refreshQuotaCommand,
@@ -231,7 +294,15 @@ export function activate(context: vscode.ExtensionContext) {
         sidebarRefreshCommand,
         selectModelsCommand,
         switchLanguageCommand,
-        sidebarSwitchProxyTypeCommand
+        sidebarSwitchProxyTypeCommand,
+        aiCommitCommand,
+        aiCommitConfigureCommand,
+        aiCommitEditApiKeyCommand,
+        aiCommitEditModelCommand,
+        aiCommitEditLanguageCommand,
+        aiCommitEditTemperatureCommand,
+        aiCommitEditBaseUrlCommand,
+        aiCommitOpenPromptFileCommand
     );
 
     // 5. Setup event listeners

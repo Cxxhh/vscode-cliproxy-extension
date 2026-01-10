@@ -12,5 +12,5 @@
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true
   },
-  "exclude": ["node_modules", ".vscode-test", "Cli-Proxy-API-Management-Center", "outher"]
+  "exclude": ["node_modules", ".vscode-test", "Cli-Proxy-API-Management-Center", "outher", "Refer2example"]
 }

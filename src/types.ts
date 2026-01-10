@@ -79,5 +79,7 @@ export enum TreeItemType {
     Language = 'language',
     LanguageItem = 'languageItem',
     ProxySwitch = 'proxySwitch',
-    ProxySwitchItem = 'proxySwitchItem'
+    ProxySwitchItem = 'proxySwitchItem',
+    AICommit = 'aicommit',
+    AICommitItem = 'aicommitItem'
 }

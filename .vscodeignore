@@ -10,4 +10,7 @@ vsc-extension-quickstart.md
 **/*.ts
 Cli-Proxy-API-Management-Center/**
 outher/**
-node_modules/**
+node_modules/**/test/**
+node_modules/**/tests/**
+node_modules/**/*.md
+node_modules/**/.github/**

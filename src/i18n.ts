@@ -106,6 +106,47 @@ interface Translations {
     'language.chinese': string;
     'language.english': string;
     'language.switched': string;
+
+    // AI Commit
+    'aiCommit.command': string;
+    'aiCommit.configure': string;
+    'aiCommit.configIncomplete': string;
+    'aiCommit.noChangesStaged': string;
+    'aiCommit.generatingMessage': string;
+    'aiCommit.success': string;
+    'aiCommit.failed': string;
+    'aiCommit.invalidApiKey': string;
+    'aiCommit.rateLimitExceeded': string;
+    'aiCommit.serverError': string;
+    'aiCommit.serviceUnavailable': string;
+    'aiCommit.gettingRepo': string;
+    'aiCommit.gettingStagedChanges': string;
+    'aiCommit.analyzingChanges': string;
+    'aiCommit.analyzingWithContext': string;
+    'aiCommit.promptFileCreated': string;
+
+    // AI Commit Sidebar
+    'aiCommit.sidebar.title': string;
+    'aiCommit.sidebar.apiKey': string;
+    'aiCommit.sidebar.model': string;
+    'aiCommit.sidebar.language': string;
+    'aiCommit.sidebar.temperature': string;
+    'aiCommit.sidebar.baseUrl': string;
+    'aiCommit.sidebar.promptFile': string;
+    'aiCommit.sidebar.editApiKey': string;
+    'aiCommit.sidebar.editModel': string;
+    'aiCommit.sidebar.editLanguage': string;
+    'aiCommit.sidebar.editTemperature': string;
+    'aiCommit.sidebar.editBaseUrl': string;
+    'aiCommit.sidebar.editPromptFile': string;
+    'aiCommit.sidebar.notConfigured': string;
+    'aiCommit.sidebar.apiKeyUpdated': string;
+    'aiCommit.sidebar.modelUpdated': string;
+    'aiCommit.sidebar.languageUpdated': string;
+    'aiCommit.sidebar.temperatureUpdated': string;
+    'aiCommit.sidebar.baseUrlUpdated': string;
+    'aiCommit.sidebar.promptFileUpdated': string;
+    'aiCommit.sidebar.openPromptFile': string;
 }
 
 // English translations
@@ -211,6 +252,47 @@ const en: Translations = {
     'language.chinese': 'Chinese',
     'language.english': 'English',
     'language.switched': 'Language switched to',
+
+    // AI Commit
+    'aiCommit.command': 'CLI Proxy: AI Commit',
+    'aiCommit.configure': 'CLI Proxy: Configure AI Commit',
+    'aiCommit.configIncomplete': 'AI Commit configuration incomplete',
+    'aiCommit.noChangesStaged': 'No changes staged for commit',
+    'aiCommit.generatingMessage': 'Generating commit message...',
+    'aiCommit.success': 'Commit message generated successfully!',
+    'aiCommit.failed': 'Failed to generate commit message',
+    'aiCommit.invalidApiKey': 'Invalid API key or unauthorized access',
+    'aiCommit.rateLimitExceeded': 'Rate limit exceeded. Please try again later',
+    'aiCommit.serverError': 'API server error. Please try again later',
+    'aiCommit.serviceUnavailable': 'API service temporarily unavailable',
+    'aiCommit.gettingRepo': 'Getting repository...',
+    'aiCommit.gettingStagedChanges': 'Getting staged changes...',
+    'aiCommit.analyzingChanges': 'Analyzing changes...',
+    'aiCommit.analyzingWithContext': 'Analyzing changes with context...',
+    'aiCommit.promptFileCreated': 'Created default prompt file at',
+
+    // AI Commit Sidebar
+    'aiCommit.sidebar.title': 'AI Commit',
+    'aiCommit.sidebar.apiKey': 'API Key',
+    'aiCommit.sidebar.model': 'Model',
+    'aiCommit.sidebar.language': 'Language',
+    'aiCommit.sidebar.temperature': 'Temperature',
+    'aiCommit.sidebar.baseUrl': 'Base URL',
+    'aiCommit.sidebar.promptFile': 'Prompt File',
+    'aiCommit.sidebar.editApiKey': 'Edit API Key',
+    'aiCommit.sidebar.editModel': 'Edit Model',
+    'aiCommit.sidebar.editLanguage': 'Edit Language',
+    'aiCommit.sidebar.editTemperature': 'Edit Temperature',
+    'aiCommit.sidebar.editBaseUrl': 'Edit Base URL',
+    'aiCommit.sidebar.editPromptFile': 'Edit Prompt File',
+    'aiCommit.sidebar.notConfigured': 'Not configured',
+    'aiCommit.sidebar.apiKeyUpdated': 'API Key updated',
+    'aiCommit.sidebar.modelUpdated': 'Model updated',
+    'aiCommit.sidebar.languageUpdated': 'Language updated',
+    'aiCommit.sidebar.temperatureUpdated': 'Temperature updated',
+    'aiCommit.sidebar.baseUrlUpdated': 'Base URL updated',
+    'aiCommit.sidebar.promptFileUpdated': 'Prompt File updated',
+    'aiCommit.sidebar.openPromptFile': 'Open Prompt File',
 };
 
 // Chinese translations
@@ -316,6 +398,47 @@ const zhCN: Translations = {
     'language.chinese': '中文',
     'language.english': 'English',
     'language.switched': '语言已切换为',
+
+    // AI Commit
+    'aiCommit.command': 'CLI Proxy: AI 提交',
+    'aiCommit.configure': 'CLI Proxy: 配置 AI 提交',
+    'aiCommit.configIncomplete': 'AI 提交配置不完整',
+    'aiCommit.noChangesStaged': '没有暂存的更改可提交',
+    'aiCommit.generatingMessage': '正在生成提交消息...',
+    'aiCommit.success': '提交消息生成成功！',
+    'aiCommit.failed': '生成提交消息失败',
+    'aiCommit.invalidApiKey': 'API 密钥无效或未授权访问',
+    'aiCommit.rateLimitExceeded': '请求频率超限。请稍后重试',
+    'aiCommit.serverError': 'API 服务器错误。请稍后重试',
+    'aiCommit.serviceUnavailable': 'API 服务暂时不可用',
+    'aiCommit.gettingRepo': '正在获取仓库信息...',
+    'aiCommit.gettingStagedChanges': '正在获取暂存的更改...',
+    'aiCommit.analyzingChanges': '正在分析更改...',
+    'aiCommit.analyzingWithContext': '正在根据上下文分析更改...',
+    'aiCommit.promptFileCreated': '已在以下位置创建默认提示词文件',
+
+    // AI Commit Sidebar
+    'aiCommit.sidebar.title': 'AI 提交',
+    'aiCommit.sidebar.apiKey': 'API 密钥',
+    'aiCommit.sidebar.model': '模型',
+    'aiCommit.sidebar.language': '语言',
+    'aiCommit.sidebar.temperature': '温度',
+    'aiCommit.sidebar.baseUrl': '基础 URL',
+    'aiCommit.sidebar.promptFile': '提示词文件',
+    'aiCommit.sidebar.editApiKey': '编辑 API 密钥',
+    'aiCommit.sidebar.editModel': '编辑模型',
+    'aiCommit.sidebar.editLanguage': '编辑语言',
+    'aiCommit.sidebar.editTemperature': '编辑温度',
+    'aiCommit.sidebar.editBaseUrl': '编辑基础 URL',
+    'aiCommit.sidebar.editPromptFile': '编辑提示词文件',
+    'aiCommit.sidebar.notConfigured': '未配置',
+    'aiCommit.sidebar.apiKeyUpdated': 'API 密钥已更新',
+    'aiCommit.sidebar.modelUpdated': '模型已更新',
+    'aiCommit.sidebar.languageUpdated': '语言已更新',
+    'aiCommit.sidebar.temperatureUpdated': '温度已更新',
+    'aiCommit.sidebar.baseUrlUpdated': '基础 URL 已更新',
+    'aiCommit.sidebar.promptFileUpdated': '提示词文件已更新',
+    'aiCommit.sidebar.openPromptFile': '打开提示词文件',
 };
 
 // I18n class

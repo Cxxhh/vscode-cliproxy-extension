@@ -4,6 +4,7 @@ import { QuotaManager } from './quotaManager';
 import { ModelFilter } from './modelFilter';
 import { ConnectionStatus, TreeItemType, ProxyType } from './types';
 import { t } from './i18n';
+import { AICommitConfig, AICommitConfigKeys } from './ai-commit/config';
 
 class CliProxyTreeItem extends vscode.TreeItem {
     constructor(
@@ -54,6 +55,14 @@ export class SidebarProvider implements vscode.TreeDataProvider<CliProxyTreeItem
                     new vscode.ThemeIcon('gear')
                 ),
                 new CliProxyTreeItem(
+                    t('aiCommit.sidebar.title'),
+                    TreeItemType.AICommit,
+                    vscode.TreeItemCollapsibleState.Expanded,
+                    undefined,
+                    'aicommit',
+                    new vscode.ThemeIcon('git-commit')
+                ),
+                new CliProxyTreeItem(
                     t('sidebar.connection'),
                     TreeItemType.Connection,
                     vscode.TreeItemCollapsibleState.Expanded,
@@ -74,6 +83,10 @@ export class SidebarProvider implements vscode.TreeDataProvider<CliProxyTreeItem
 
         if (element.itemType === TreeItemType.Configuration) {
             return this.buildConfigurationNode();
+        }
+
+        if (element.itemType === TreeItemType.AICommit) {
+            return this.buildAICommitNode();
         }
 
         if (element.itemType === TreeItemType.Connection) {
@@ -390,6 +403,215 @@ export class SidebarProvider implements vscode.TreeDataProvider<CliProxyTreeItem
             await this.context.globalState.update('proxyType', selected.value);
             vscode.window.showInformationMessage(`${t('statusbar.switchedToProxy')} ${selected.label.trim()}`);
             this.refresh();
+        }
+    }
+
+    // AI Commit Configuration Node
+    private buildAICommitNode(): CliProxyTreeItem[] {
+        const aiConfig = AICommitConfig.getInstance();
+        const items: CliProxyTreeItem[] = [];
+
+        // API Key
+        const apiKey = aiConfig.getConfig<string>(AICommitConfigKeys.API_KEY, '');
+        const keyDisplay = apiKey ? '*'.repeat(8) : t('aiCommit.sidebar.notConfigured');
+        items.push(new CliProxyTreeItem(
+            `${t('aiCommit.sidebar.apiKey')}: ${keyDisplay}`,
+            TreeItemType.AICommitItem,
+            vscode.TreeItemCollapsibleState.None,
+            {
+                command: 'cliproxy.aiCommit.sidebar.editApiKey',
+                title: t('aiCommit.sidebar.editApiKey')
+            },
+            'aicommit-apiKey',
+            new vscode.ThemeIcon('key')
+        ));
+
+        // Model
+        const model = aiConfig.getConfig<string>(AICommitConfigKeys.MODEL, 'gpt-4o');
+        items.push(new CliProxyTreeItem(
+            `${t('aiCommit.sidebar.model')}: ${model}`,
+            TreeItemType.AICommitItem,
+            vscode.TreeItemCollapsibleState.None,
+            {
+                command: 'cliproxy.aiCommit.sidebar.editModel',
+                title: t('aiCommit.sidebar.editModel')
+            },
+            'aicommit-model',
+            new vscode.ThemeIcon('symbol-class')
+        ));
+
+        // Language
+        const language = aiConfig.getConfig<string>(AICommitConfigKeys.LANGUAGE, 'Simplified Chinese');
+        items.push(new CliProxyTreeItem(
+            `${t('aiCommit.sidebar.language')}: ${language}`,
+            TreeItemType.AICommitItem,
+            vscode.TreeItemCollapsibleState.None,
+            {
+                command: 'cliproxy.aiCommit.sidebar.editLanguage',
+                title: t('aiCommit.sidebar.editLanguage')
+            },
+            'aicommit-language',
+            new vscode.ThemeIcon('globe')
+        ));
+
+        // Temperature
+        const temperature = aiConfig.getConfig<number>(AICommitConfigKeys.TEMPERATURE, 0.7);
+        items.push(new CliProxyTreeItem(
+            `${t('aiCommit.sidebar.temperature')}: ${temperature}`,
+            TreeItemType.AICommitItem,
+            vscode.TreeItemCollapsibleState.None,
+            {
+                command: 'cliproxy.aiCommit.sidebar.editTemperature',
+                title: t('aiCommit.sidebar.editTemperature')
+            },
+            'aicommit-temperature',
+            new vscode.ThemeIcon('dashboard')
+        ));
+
+        // Base URL (optional)
+        const baseUrl = aiConfig.getConfig<string>(AICommitConfigKeys.BASE_URL, '');
+        const urlDisplay = baseUrl || t('aiCommit.sidebar.notConfigured');
+        items.push(new CliProxyTreeItem(
+            `${t('aiCommit.sidebar.baseUrl')}: ${urlDisplay}`,
+            TreeItemType.AICommitItem,
+            vscode.TreeItemCollapsibleState.None,
+            {
+                command: 'cliproxy.aiCommit.sidebar.editBaseUrl',
+                title: t('aiCommit.sidebar.editBaseUrl')
+            },
+            'aicommit-baseUrl',
+            new vscode.ThemeIcon('link')
+        ));
+
+        // Prompt File
+        items.push(new CliProxyTreeItem(
+            t('aiCommit.sidebar.openPromptFile'),
+            TreeItemType.AICommitItem,
+            vscode.TreeItemCollapsibleState.None,
+            {
+                command: 'cliproxy.aiCommit.sidebar.openPromptFile',
+                title: t('aiCommit.sidebar.openPromptFile')
+            },
+            'aicommit-promptFile',
+            new vscode.ThemeIcon('file-code')
+        ));
+
+        return items;
+    }
+
+    // AI Commit Edit Methods
+    public async editAICommitApiKey(): Promise<void> {
+        const config = vscode.workspace.getConfiguration('cliproxy.aiCommit');
+        const currentKey = config.get<string>('apiKey', '');
+
+        const newKey = await vscode.window.showInputBox({
+            prompt: t('aiCommit.sidebar.editApiKey'),
+            password: true,
+            value: currentKey,
+            placeHolder: 'sk-xxxxxxxxxxxxxxxx'
+        });
+
+        if (newKey !== undefined) {
+            await config.update('apiKey', newKey.trim(), vscode.ConfigurationTarget.Global);
+            vscode.window.showInformationMessage(t('aiCommit.sidebar.apiKeyUpdated'));
+            this.refresh();
+        }
+    }
+
+    public async editAICommitModel(): Promise<void> {
+        const config = vscode.workspace.getConfiguration('cliproxy.aiCommit');
+        const currentModel = config.get<string>('model', 'gpt-4o');
+
+        const newModel = await vscode.window.showInputBox({
+            prompt: t('aiCommit.sidebar.editModel'),
+            value: currentModel,
+            placeHolder: 'gpt-4o, gpt-4, gpt-3.5-turbo'
+        });
+
+        if (newModel) {
+            await config.update('model', newModel.trim(), vscode.ConfigurationTarget.Global);
+            vscode.window.showInformationMessage(t('aiCommit.sidebar.modelUpdated'));
+            this.refresh();
+        }
+    }
+
+    public async editAICommitLanguage(): Promise<void> {
+        const config = vscode.workspace.getConfiguration('cliproxy.aiCommit');
+
+        const languages = [
+            { label: '简体中文', value: 'Simplified Chinese' },
+            { label: 'English', value: 'English' }
+        ];
+
+        const currentLanguage = config.get<string>('language', 'Simplified Chinese');
+        const items = languages.map(lang => ({
+            label: lang.value === currentLanguage ? `✓ ${lang.label}` : `  ${lang.label}`,
+            value: lang.value,
+            picked: lang.value === currentLanguage
+        }));
+
+        const selected = await vscode.window.showQuickPick(items, {
+            placeHolder: t('aiCommit.sidebar.editLanguage')
+        });
+
+        if (selected) {
+            await config.update('language', selected.value, vscode.ConfigurationTarget.Global);
+            vscode.window.showInformationMessage(t('aiCommit.sidebar.languageUpdated'));
+            this.refresh();
+        }
+    }
+
+    public async editAICommitTemperature(): Promise<void> {
+        const config = vscode.workspace.getConfiguration('cliproxy.aiCommit');
+        const currentTemp = config.get<number>('temperature', 0.7);
+
+        const newTemp = await vscode.window.showInputBox({
+            prompt: t('aiCommit.sidebar.editTemperature'),
+            value: currentTemp.toString(),
+            placeHolder: '0.0 - 2.0',
+            validateInput: (value) => {
+                const num = parseFloat(value);
+                if (isNaN(num) || num < 0 || num > 2) {
+                    return 'Temperature must be between 0.0 and 2.0';
+                }
+                return null;
+            }
+        });
+
+        if (newTemp) {
+            await config.update('temperature', parseFloat(newTemp), vscode.ConfigurationTarget.Global);
+            vscode.window.showInformationMessage(t('aiCommit.sidebar.temperatureUpdated'));
+            this.refresh();
+        }
+    }
+
+    public async editAICommitBaseUrl(): Promise<void> {
+        const config = vscode.workspace.getConfiguration('cliproxy.aiCommit');
+        const currentUrl = config.get<string>('baseUrl', '');
+
+        const newUrl = await vscode.window.showInputBox({
+            prompt: t('aiCommit.sidebar.editBaseUrl'),
+            value: currentUrl,
+            placeHolder: 'https://api.openai.com/v1 (optional)'
+        });
+
+        if (newUrl !== undefined) {
+            await config.update('baseUrl', newUrl.trim(), vscode.ConfigurationTarget.Global);
+            vscode.window.showInformationMessage(t('aiCommit.sidebar.baseUrlUpdated'));
+            this.refresh();
+        }
+    }
+
+    public async openAICommitPromptFile(): Promise<void> {
+        try {
+            const aiConfig = AICommitConfig.getInstance();
+            const promptFilePath = await aiConfig.getPromptFilePath();
+
+            const uri = vscode.Uri.file(promptFilePath);
+            const document = await vscode.workspace.openTextDocument(uri);
+            await vscode.window.showTextDocument(document);
+        } catch (error) {
+            vscode.window.showErrorMessage(`Failed to open prompt file: ${error}`);
         }
     }
 
